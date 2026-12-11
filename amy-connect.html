@@ -1,0 +1,864 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AMY Connect</title>
+
+<style>
+:root {
+  --bg:#090d18;
+  --panel:#131b2d;
+  --panel2:#1b2740;
+  --text:#f3f6ff;
+  --muted:#9eabc3;
+  --accent:#7568ff;
+  --border:#293650;
+  --danger:#f05b70;
+}
+* { box-sizing:border-box; }
+body {
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:Arial,sans-serif;
+}
+button,input,textarea,select { font:inherit; }
+button {
+  background:var(--accent);
+  color:white;
+  border:0;
+  border-radius:9px;
+  padding:11px 15px;
+  cursor:pointer;
+  font-weight:bold;
+}
+button:disabled { opacity:.5; cursor:not-allowed; }
+input,textarea,select {
+  width:100%;
+  background:#0c1424;
+  border:1px solid var(--border);
+  color:var(--text);
+  border-radius:9px;
+  padding:12px;
+  margin:5px 0 12px;
+}
+textarea { resize:vertical; min-height:75px; }
+label { color:var(--muted); font-size:13px; }
+h1,h2,h3 { margin-top:0; }
+small,.muted { color:var(--muted); }
+header {
+  padding:17px 22px;
+  border-bottom:1px solid var(--border);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+}
+.brand { font-size:22px; font-weight:bold; }
+.brand span { color:#9288ff; }
+main { max-width:1200px; margin:auto; padding:22px; }
+.panel {
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:14px;
+  padding:18px;
+  margin-bottom:18px;
+  min-width:0;
+}
+.auth {
+  max-width:430px;
+  margin:55px auto;
+}
+.auth button { width:100%; }
+.grid {
+  display:grid;
+  grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+  gap:18px;
+}
+.row {
+  display:flex;
+  gap:9px;
+  align-items:center;
+  flex-wrap:wrap;
+}
+.row > * { flex:1; }
+.message {
+  background:var(--panel2);
+  border-radius:10px;
+  padding:11px;
+  margin:9px 0;
+  overflow-wrap:anywhere;
+}
+.message strong { color:#b9b2ff; }
+.message time { color:var(--muted); font-size:11px; }
+.idea {
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:13px;
+  margin:10px 0;
+  overflow-wrap:anywhere;
+}
+.idea button,.message button { margin-top:8px; }
+.danger { background:var(--danger); }
+.secondary { background:#34435e; }
+.hidden { display:none !important; }
+#status {
+  padding:10px;
+  color:#c9c3ff;
+  min-height:20px;
+  overflow-wrap:anywhere;
+}
+#people { display:flex; flex-wrap:wrap; gap:7px; }
+.person {
+  background:var(--panel2);
+  padding:8px 11px;
+  border-radius:20px;
+  font-size:13px;
+}
+#messages,#ideas { max-height:430px; overflow-y:auto; }
+#callVideos {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
+  gap:10px;
+}
+#callVideos video {
+  width:100%;
+  max-height:260px;
+  background:black;
+  border-radius:10px;
+}
+#callVideos audio { width:100%; }
+footer {
+  text-align:center;
+  padding:25px;
+  color:var(--muted);
+}
+@media(max-width:750px) {
+  .grid { grid-template-columns:1fr; }
+  main { padding:12px; }
+  header { padding:13px; }
+}
+</style>
+</head>
+
+<body>
+<header>
+  <div class="brand">AMY <span>Connect</span></div>
+  <div class="row" style="flex:0 1 auto">
+    <span id="who" class="muted"></span>
+    <button id="logout" class="secondary hidden">Log out</button>
+  </div>
+</header>
+
+<div id="status"></div>
+
+<section id="authScreen" class="auth panel">
+  <h1>Welcome to AMY Connect</h1>
+  <p class="muted">Connect, chat and share ideas.</p>
+
+  <h3>Create an account</h3>
+  <label>Username (visible to everyone)</label>
+  <input id="signupUsername" placeholder="Your username" maxlength="20">
+
+  <label>Email (kept private)</label>
+  <input id="signupEmail" type="email" placeholder="you@example.com">
+
+  <label>Password</label>
+  <input id="signupPassword" type="password" placeholder="At least 8 characters">
+
+  <button id="signup">Create account</button>
+
+  <hr style="border-color:var(--border);margin:22px 0">
+
+  <h3>Already have an account?</h3>
+  <label>Email</label>
+  <input id="loginEmail" type="email" placeholder="you@example.com">
+  <label>Password</label>
+  <input id="loginPassword" type="password" placeholder="Your password">
+  <button id="login">Log in</button>
+</section>
+
+<main id="app" class="hidden">
+  <section class="panel">
+    <div class="row">
+      <div>
+        <h2>Participants</h2>
+        <p class="muted">Registered AMY Connect members</p>
+      </div>
+      <button id="refreshPeople" class="secondary">Refresh</button>
+    </div>
+    <div id="people"></div>
+  </section>
+
+  <div class="grid">
+    <section class="panel">
+      <h2>Chat</h2>
+      <label>Chat type</label>
+      <select id="chatMode">
+        <option value="public">Public group chat</option>
+        <option value="private">Private message</option>
+      </select>
+
+      <div id="recipientBox" class="hidden">
+        <label>Send privately to</label>
+        <select id="recipient"></select>
+      </div>
+
+      <div id="messages"></div>
+      <textarea id="messageText" maxlength="2000"
+        placeholder="Write a message..."></textarea>
+      <button id="sendMessage">Send message</button>
+    </section>
+
+    <section class="panel">
+      <h2>Shared Ideas</h2>
+      <textarea id="ideaText" maxlength="5000"
+        placeholder="Share an idea with everyone..."></textarea>
+      <label>Attach a file (maximum 10 MB)</label>
+      <input id="ideaFile" type="file">
+      <button id="shareIdea">Share idea</button>
+      <div id="ideas"></div>
+    </section>
+  </div>
+
+  <section class="panel">
+    <h2>Audio & Video Calls</h2>
+    <p class="muted">Enter a room name. Members using the same room can join the call.</p>
+    <label>Call room</label>
+    <input id="callRoom" value="amy-community" maxlength="50">
+    <div class="row">
+      <button id="joinCall">Join call</button>
+      <button id="muteCall" class="secondary" disabled>Mute microphone</button>
+      <button id="cameraCall" class="secondary" disabled>Turn camera off</button>
+      <button id="leaveCall" class="danger" disabled>End call</button>
+    </div>
+    <p id="callStatus" class="muted">Not in a call.</p>
+    <div id="callVideos"></div>
+  </section>
+
+  <section id="adminPanel" class="panel hidden">
+    <h2>Admin controls</h2>
+    <p class="muted">Admin accounts can remove ideas and messages.</p>
+    <p>Participant account removal requires a separate secure server function.</p>
+  </section>
+</main>
+
+<footer>AMY Connect · Share ideas. Stay connected.</footer>
+
+<script type="module">
+import { createClient } from
+  "https://esm.sh/@supabase/supabase-js@2";
+import { Room, RoomEvent, createLocalTracks } from
+  "https://esm.sh/livekit-client@2";
+
+/* =========================================
+   AMY CONNECT CONFIGURATION
+   Add your Supabase Publishable Key below.
+   Never put a secret/service_role key here.
+========================================= */
+
+const SUPABASE_URL =
+  "https://ageqzjhjpkqoeqmkjnid.supabase.co";
+
+const SUPABASE_PUBLISHABLE_KEY =
+  "sb_publishable_7bzAvuohCEmxpA4LxDlLtw_5mYWyKQN";
+
+const LIVEKIT_URL =
+  "wss://amy-connect-oosfhjco.livekit.cloud";
+
+const LIVEKIT_TOKEN_URL =
+  "https://ageqzjhjpkqoeqmkjnid.supabase.co/functions/v1/livekit-token";
+
+/* ========================================= */
+
+const $ = id => document.getElementById(id);
+const supabase = createClient(
+  SUPABASE_URL,
+  SUPABASE_PUBLISHABLE_KEY
+);
+
+let currentUser = null;
+let currentProfile = null;
+let people = [];
+let messages = [];
+let ideas = [];
+let subscription = null;
+let liveRoom = null;
+let micEnabled = true;
+let cameraEnabled = true;
+
+function status(message) {
+  $("status").textContent = message;
+}
+
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  })[char]);
+}
+
+function showApp() {
+  $("authScreen").classList.add("hidden");
+  $("app").classList.remove("hidden");
+  $("logout").classList.remove("hidden");
+  $("who").textContent = currentProfile?.username || "";
+  $("adminPanel").classList.toggle(
+    "hidden",
+    !currentProfile?.is_admin
+  );
+}
+
+function showLogin() {
+  $("authScreen").classList.remove("hidden");
+  $("app").classList.add("hidden");
+  $("logout").classList.add("hidden");
+  $("who").textContent = "";
+}
+
+async function ensureProfile(user, suppliedUsername = "") {
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("id,username,is_admin")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (error) throw error;
+
+  if (data) {
+    currentProfile = data;
+    return data;
+  }
+
+  const username =
+    suppliedUsername ||
+    user.user_metadata?.username ||
+    user.email?.split("@")[0];
+
+  const { data: created, error: insertError } = await supabase
+    .from("profiles")
+    .insert({
+      id: user.id,
+      username,
+      is_admin: false
+    })
+    .select("id,username,is_admin")
+    .single();
+
+  if (insertError) throw insertError;
+  currentProfile = created;
+  return created;
+}
+
+async function afterLogin(user, username = "") {
+  currentUser = user;
+  await ensureProfile(user, username);
+  showApp();
+  await refreshAll();
+  listenForChanges();
+  status("You're connected to AMY Connect!");
+}
+
+$("signup").onclick = async () => {
+  try {
+    const username = $("signupUsername").value.trim();
+    const email = $("signupEmail").value.trim();
+    const password = $("signupPassword").value;
+
+    if (!/^[A-Za-z0-9_]{3,20}$/.test(username)) {
+      throw new Error(
+        "Username must be 3–20 letters, numbers or underscores."
+      );
+    }
+    if (!email || password.length < 8) {
+      throw new Error("Enter an email and a password of at least 8 characters.");
+    }
+
+    status("Creating your account...");
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: { data: { username } }
+    });
+    if (error) throw error;
+
+    if (data.session) {
+      await afterLogin(data.user, username);
+    } else {
+      status("Account created. Check your email to confirm, then log in.");
+    }
+  } catch (error) {
+    status(error.message);
+  }
+};
+
+$("login").onclick = async () => {
+  try {
+    status("Logging in...");
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: $("loginEmail").value.trim(),
+      password: $("loginPassword").value
+    });
+    if (error) throw error;
+    await afterLogin(data.user);
+  } catch (error) {
+    status(error.message);
+  }
+};
+
+$("logout").onclick = async () => {
+  if (liveRoom) await leaveCall();
+  if (subscription) {
+    await supabase.removeChannel(subscription);
+    subscription = null;
+  }
+  await supabase.auth.signOut();
+  currentUser = null;
+  currentProfile = null;
+  showLogin();
+  status("You have logged out.");
+};
+
+async function refreshAll() {
+  await Promise.all([
+    loadPeople(),
+    loadMessages(),
+    loadIdeas()
+  ]);
+}
+
+async function loadPeople() {
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("id,username,is_admin")
+    .order("username");
+
+  if (error) throw error;
+  people = data || [];
+
+  $("people").innerHTML = people.map(person =>
+    `<span class="person">${escapeHTML(person.username)}${person.is_admin ? " ★" : ""}</span>`
+  ).join("");
+
+  const recipient = $("recipient");
+  const oldValue = recipient.value;
+  recipient.innerHTML =
+    '<option value="">Choose a participant</option>' +
+    people
+      .filter(p => p.id !== currentUser.id)
+      .map(p =>
+        `<option value="${escapeHTML(p.id)}">${escapeHTML(p.username)}</option>`
+      ).join("");
+
+  if (people.some(p => p.id === oldValue)) {
+    recipient.value = oldValue;
+  }
+}
+
+$("refreshPeople").onclick = () =>
+  loadPeople().catch(e => status(e.message));
+
+$("chatMode").onchange = () => {
+  const isPrivate = $("chatMode").value === "private";
+  $("recipientBox").classList.toggle("hidden", !isPrivate);
+  renderMessages();
+};
+
+async function loadMessages() {
+  const { data, error } = await supabase
+    .from("messages")
+    .select("id,sender_id,recipient_id,body,created_at")
+    .order("created_at", { ascending: true })
+    .limit(150);
+
+  if (error) throw error;
+  messages = data || [];
+  renderMessages();
+}
+
+function renderMessages() {
+  const mode = $("chatMode").value;
+  const recipientId = $("recipient").value;
+
+  const visible = messages.filter(message => {
+    if (message.recipient_id === null) return mode === "public";
+    if (mode !== "private" || !recipientId) return false;
+
+    return (
+      (message.sender_id === currentUser.id &&
+       message.recipient_id === recipientId) ||
+      (message.sender_id === recipientId &&
+       message.recipient_id === currentUser.id)
+    );
+  });
+
+  $("messages").innerHTML = visible.map(message => {
+    const sender = people.find(p => p.id === message.sender_id);
+    const name = sender?.username || "Member";
+    const adminCanDelete = currentProfile?.is_admin;
+    const canDelete =
+      message.sender_id === currentUser.id || adminCanDelete;
+
+    return `<div class="message">
+      <strong>${escapeHTML(name)}</strong>
+      <time> · ${new Date(message.created_at).toLocaleString()}</time>
+      <div>${escapeHTML(message.body)}</div>
+      ${canDelete ? `<button class="danger" data-delete-message="${escapeHTML(message.id)}">Delete</button>` : ""}
+    </div>`;
+  }).join("") || '<p class="muted">No messages yet.</p>';
+
+  $("messages").scrollTop = $("messages").scrollHeight;
+}
+
+$("recipient").onchange = renderMessages;
+
+$("sendMessage").onclick = async () => {
+  try {
+    const body = $("messageText").value.trim();
+    const mode = $("chatMode").value;
+    const recipientId = mode === "private" ? $("recipient").value : null;
+
+    if (!body) throw new Error("Write a message first.");
+    if (mode === "private" && !recipientId) {
+      throw new Error("Choose someone to message.");
+    }
+
+    const { error } = await supabase.from("messages").insert({
+      sender_id: currentUser.id,
+      recipient_id: recipientId,
+      body
+    });
+    if (error) throw error;
+
+    $("messageText").value = "";
+    await loadMessages();
+  } catch (error) {
+    status(error.message);
+  }
+};
+
+$("messages").onclick = async event => {
+  const button = event.target.closest("[data-delete-message]");
+  if (!button) return;
+
+  try {
+    const { error } = await supabase
+      .from("messages")
+      .delete()
+      .eq("id", button.dataset.deleteMessage);
+    if (error) throw error;
+    await loadMessages();
+  } catch (error) {
+    status(error.message);
+  }
+};
+
+async function loadIdeas() {
+  const { data, error } = await supabase
+    .from("ideas")
+    .select("id,user_id,content,file_path,file_name,created_at")
+    .order("created_at", { ascending: false })
+    .limit(100);
+
+  if (error) throw error;
+  ideas = data || [];
+  await renderIdeas();
+}
+
+async function renderIdeas() {
+  const cards = await Promise.all(ideas.map(async idea => {
+    const owner = people.find(p => p.id === idea.user_id);
+    let fileLink = "";
+
+    if (idea.file_path) {
+      const { data } = await supabase.storage
+        .from("amy-connect-files")
+        .createSignedUrl(idea.file_path, 3600);
+
+      if (data?.signedUrl) {
+        fileLink =
+          `<p><a style="color:#b9b2ff" target="_blank" rel="noopener" href="${escapeHTML(data.signedUrl)}">${escapeHTML(idea.file_name || "Open shared file")}</a></p>`;
+      }
+    }
+
+    const canDelete =
+      idea.user_id === currentUser.id || currentProfile?.is_admin;
+
+    return `<article class="idea">
+      <strong>${escapeHTML(owner?.username || "Member")}</strong>
+      <time class="muted"> · ${new Date(idea.created_at).toLocaleString()}</time>
+      <p>${escapeHTML(idea.content || "")}</p>
+      ${fileLink}
+      ${canDelete ? `<button class="danger" data-delete-idea="${escapeHTML(idea.id)}">Delete idea</button>` : ""}
+    </article>`;
+  }));
+
+  $("ideas").innerHTML =
+    cards.join("") || '<p class="muted">No ideas shared yet.</p>';
+}
+
+$("shareIdea").onclick = async () => {
+  let uploadedPath = null;
+
+  try {
+    const content = $("ideaText").value.trim();
+    const file = $("ideaFile").files[0];
+
+    if (!content && !file) {
+      throw new Error("Write an idea or choose a file.");
+    }
+    if (file && file.size > 10 * 1024 * 1024) {
+      throw new Error("Files must be 10 MB or smaller.");
+    }
+
+    let fileName = null;
+
+    if (file) {
+      fileName = file.name;
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+      uploadedPath =
+        `${currentUser.id}/${crypto.randomUUID()}-${safeName}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from("amy-connect-files")
+        .upload(uploadedPath, file, {
+          upsert: false
+        });
+
+      if (uploadError) throw uploadError;
+    }
+
+    const { error } = await supabase.from("ideas").insert({
+      user_id: currentUser.id,
+      content: content || "Shared a file",
+      file_path: uploadedPath,
+      file_name: fileName
+    });
+
+    if (error) {
+      if (uploadedPath) {
+        await supabase.storage
+          .from("amy-connect-files")
+          .remove([uploadedPath]);
+      }
+      throw error;
+    }
+
+    $("ideaText").value = "";
+    $("ideaFile").value = "";
+    await loadIdeas();
+    status("Your idea was shared!");
+  } catch (error) {
+    status(error.message);
+  }
+};
+
+$("ideas").onclick = async event => {
+  const button = event.target.closest("[data-delete-idea]");
+  if (!button) return;
+
+  try {
+    const idea = ideas.find(i => i.id === button.dataset.deleteIdea);
+    if (idea?.file_path) {
+      await supabase.storage
+        .from("amy-connect-files")
+        .remove([idea.file_path]);
+    }
+
+    const { error } = await supabase
+      .from("ideas")
+      .delete()
+      .eq("id", button.dataset.deleteIdea);
+
+    if (error) throw error;
+    await loadIdeas();
+  } catch (error) {
+    status(error.message);
+  }
+};
+
+function listenForChanges() {
+  if (subscription) supabase.removeChannel(subscription);
+
+  subscription = supabase
+    .channel("amy-connect-live")
+    .on("postgres_changes", {
+      event: "*",
+      schema: "public",
+      table: "messages"
+    }, () => loadMessages().catch(e => status(e.message)))
+    .on("postgres_changes", {
+      event: "*",
+      schema: "public",
+      table: "ideas"
+    }, () => loadIdeas().catch(e => status(e.message)))
+    .on("postgres_changes", {
+      event: "*",
+      schema: "public",
+      table: "profiles"
+    }, () => loadPeople().catch(e => status(e.message)))
+    .subscribe();
+}
+
+/* =========================================
+   LIVEKIT AUDIO AND VIDEO CALLS
+========================================= */
+
+function addTrack(track) {
+  const element = track.attach();
+  element.dataset.track = track.sid || "";
+  $("callVideos").appendChild(element);
+}
+
+async function joinCall() {
+  try {
+    if (liveRoom) return;
+
+    const roomName = $("callRoom").value.trim();
+    if (!/^[a-zA-Z0-9_-]{1,50}$/.test(roomName)) {
+      throw new Error("Use 1–50 letters, numbers, _ or - for the room name.");
+    }
+
+    $("callStatus").textContent = "Connecting to call...";
+
+    const { data: sessionData } =
+      await supabase.auth.getSession();
+    const accessToken = sessionData.session?.access_token;
+
+    if (!accessToken) throw new Error("Please log in again.");
+
+    const response = await fetch(LIVEKIT_TOKEN_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${accessToken}`,
+        "apikey": SUPABASE_PUBLISHABLE_KEY
+      },
+      body: JSON.stringify({ room: roomName })
+    });
+
+    const result = await response.json();
+    if (!response.ok) {
+      throw new Error(result.error || "Could not get call permission.");
+    }
+
+    liveRoom = new Room();
+
+    liveRoom.on(RoomEvent.TrackSubscribed, (track) => {
+      addTrack(track);
+    });
+
+    liveRoom.on(RoomEvent.TrackUnsubscribed, (track) => {
+      track.detach().forEach(element => element.remove());
+    });
+
+    liveRoom.on(RoomEvent.Disconnected, () => {
+      $("callStatus").textContent = "Call ended.";
+      $("callVideos").innerHTML = "";
+    });
+
+    await liveRoom.connect(LIVEKIT_URL, result.token);
+
+    const tracks = await createLocalTracks({
+      audio: true,
+      video: true
+    });
+
+    for (const track of tracks) {
+      await liveRoom.localParticipant.publishTrack(track);
+      if (track.kind === "video") addTrack(track);
+    }
+
+    $("joinCall").disabled = true;
+    $("muteCall").disabled = false;
+    $("cameraCall").disabled = false;
+    $("leaveCall").disabled = false;
+
+    $("callStatus").textContent =
+      `Connected to room: ${roomName}`;
+  } catch (error) {
+    if (liveRoom) {
+      await liveRoom.disconnect();
+      liveRoom = null;
+    }
+    $("callStatus").textContent = error.message;
+  }
+}
+
+async function leaveCall() {
+  if (liveRoom) {
+    await liveRoom.disconnect();
+    liveRoom = null;
+  }
+
+  $("callVideos").innerHTML = "";
+  $("joinCall").disabled = false;
+  $("muteCall").disabled = true;
+  $("cameraCall").disabled = true;
+  $("leaveCall").disabled = true;
+  $("callStatus").textContent = "Not in a call.";
+  micEnabled = true;
+  cameraEnabled = true;
+  $("muteCall").textContent = "Mute microphone";
+  $("cameraCall").textContent = "Turn camera off";
+}
+
+$("joinCall").onclick = joinCall;
+$("leaveCall").onclick = leaveCall;
+
+$("muteCall").onclick = async () => {
+  if (!liveRoom) return;
+  micEnabled = !micEnabled;
+  await liveRoom.localParticipant.setMicrophoneEnabled(micEnabled);
+  $("muteCall").textContent =
+    micEnabled ? "Mute microphone" : "Unmute microphone";
+};
+
+$("cameraCall").onclick = async () => {
+  if (!liveRoom) return;
+  cameraEnabled = !cameraEnabled;
+  await liveRoom.localParticipant.setCameraEnabled(cameraEnabled);
+  $("cameraCall").textContent =
+    cameraEnabled ? "Turn camera off" : "Turn camera on";
+};
+
+/* =========================================
+   RESTORE EXISTING LOGIN
+========================================= */
+
+supabase.auth.onAuthStateChange((event, session) => {
+  if (session?.user && !currentUser) {
+    setTimeout(() => {
+      afterLogin(session.user).catch(error => {
+        status(error.message);
+      });
+    }, 0);
+  }
+
+  if (event === "SIGNED_OUT") {
+    currentUser = null;
+    currentProfile = null;
+    showLogin();
+  }
+});
+
+const { data: existingSession } =
+  await supabase.auth.getSession();
+
+if (existingSession.session?.user) {
+  try {
+    await afterLogin(existingSession.session.user);
+  } catch (error) {
+    status(error.message);
+  }
+} else {
+  showLogin();
+}
+</script>
+</body>
+</html>
